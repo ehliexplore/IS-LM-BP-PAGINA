@@ -39,7 +39,22 @@ svg{width:100%;height:auto;display:block}
 .ax{stroke:var(--mute);stroke-width:1.5}.gr{stroke:var(--line);stroke-width:1}
 .cv{stroke-width:3.5;stroke-linecap:round;fill:none}.gh{stroke-width:2;stroke-dasharray:6 6;opacity:.4}
 .mv{transition:transform .7s cubic-bezier(.3,.7,.2,1)}
-.lbl{font:600 15px "Instrument Sans",sans-serif}
+.lbl{font:600 15px "Instrument Sans",sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
+.tl{font-size:20px;font-weight:700;cursor:pointer}
+.hit{stroke:transparent;stroke-width:18;pointer-events:all;cursor:pointer;fill:none}
+.hr{fill:transparent;pointer-events:all;cursor:pointer}
+.pn{pointer-events:none}
+.mv{transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .2s}
+.dim{opacity:.2}.on .cv{stroke-width:7}
+#cc{position:relative}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.lg{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:.88rem;background:var(--bg);transition:border-color .15s,background .15s}
+.lg i{width:18px;height:4px;border-radius:2px}
+.lg.on{border-color:var(--acc);background:var(--panel)}
+#tip{position:absolute;z-index:5;max-width:280px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:8px;font-size:.86rem;line-height:1.45;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#tip[hidden]{display:none}
+@media(max-width:860px){.ctl{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.ctl .hint{grid-column:1/-1}}
+@media(max-width:560px){.wrap{padding:0 14px}.ctl{grid-template-columns:1fr}.card{padding:14px}.lbl{font-size:22px}.tl{font-size:28px}.pn{font-size:22px}.stepper{flex-direction:column}.hero{padding:28px 0 16px}.lg{font-size:.8rem}header .wrap{padding:10px 14px}.brand{font-size:1.05rem}#tip{max-width:230px}}
 .pt{fill:var(--ink);stroke:var(--panel);stroke-width:2}.pn{font:700 13px "Instrument Sans";fill:var(--ink)}
 .stepper{display:flex;gap:8px;margin:12px 0}.stepper button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px}
 .stepper button[aria-pressed="true"]{background:var(--acc);color:var(--accT);border-color:var(--acc);font-weight:600}
@@ -79,19 +94,20 @@ footer{padding:36px 0;color:var(--mute);font-size:.9rem}
 <option value="dev+">Desvalorização cambial</option><option value="dev-">Valorização cambial</option></select>
 <p class="hint" id="devHint">Desvalorização e valorização só existem no câmbio fixo.</p>
 </div>
-<div class="card">
-<svg viewBox="0 0 600 420" role="img" aria-label="Gráfico IS-LM-BP com juros no eixo vertical e renda no eixo horizontal">
+<div class="card" id="cc"><div class="legend" id="legend"></div><div id="tip" role="status" hidden></div>
+<svg id="svg" viewBox="0 0 600 420" role="img" aria-label="Gráfico IS-LM-BP com juros no eixo vertical e renda no eixo horizontal">
 <defs><clipPath id="clip"><rect x="50" y="15" width="530" height="365"/></clipPath></defs>
-<g id="grid"></g>
+<g id="grid"></g><rect class="hr" data-tip="bg" x="50" y="15" width="530" height="365" style="cursor:crosshair"/>
 <line class="ax" x1="50" y1="380" x2="580" y2="380"/><line class="ax" x1="50" y1="380" x2="50" y2="15"/>
+<rect class="hr" data-tip="axX" x="50" y="376" width="530" height="40"/><rect class="hr" data-tip="axY" x="0" y="15" width="54" height="365"/>
 <text class="lbl" x="580" y="408" text-anchor="end" fill="currentColor">Y (renda)</text><text class="lbl" x="8" y="22" fill="currentColor">i (juros)</text>
 <g clip-path="url(#clip)">
 <g id="ghosts"></g>
-<g class="mv" id="gIS"><line class="cv" id="lIS" stroke="var(--is)"/></g>
-<g class="mv" id="gLM"><line class="cv" id="lLM" stroke="var(--lm)"/></g>
-<g class="mv" id="gBP"><line class="cv" id="lBP" stroke="var(--bp)"/></g>
+<g class="mv" id="gIS"><line class="cv" id="lIS" stroke="var(--is)"/><line class="hit" id="hIS" data-tip="IS"/></g>
+<g class="mv" id="gLM"><line class="cv" id="lLM" stroke="var(--lm)"/><line class="hit" id="hLM" data-tip="LM"/></g>
+<g class="mv" id="gBP"><line class="cv" id="lBP" stroke="var(--bp)"/><line class="hit" id="hBP" data-tip="BP"/></g>
 </g>
-<g id="tx"></g><g id="pts"></g></svg>
+<g id="tx"><text class="lbl tl mv" id="tIS" data-tip="IS" style="fill:var(--is)">IS</text><text class="lbl tl mv" id="tLM" data-tip="LM" style="fill:var(--lm)">LM</text><text class="lbl tl mv" id="tBP" data-tip="BP" style="fill:var(--bp)">BP</text></g><g id="pts"></g></svg>
 <div class="stepper" role="group" aria-label="Etapas"><button data-s="0">Equilíbrio inicial</button><button data-s="1">Efeito da política</button><button data-s="2">Equilíbrio final</button></div>
 <ol id="steps"></ol>
 <div class="chips" id="chips"></div>
@@ -157,18 +173,20 @@ function render(){
  const flex=S.reg==='flex';[...$('pol').options].forEach(o=>o.disabled=flex&&o.value.startsWith('dev'));
  $('devHint').hidden=!flex;
  if(flex&&S.pol.startsWith('dev')){S.pol='fis+';$('pol').value='fis+'}
- const o=model(),{m}=o,pts=[],F=[['IS','is',10],['LM','lm',112],['BP','bp',112]];
+ const o=model(),{m}=o,pts=[],F=[['IS','is',12],['LM','lm',14],['BP','bp',90]];
  let gh='',tx='';
  F.forEach(([k,c,x])=>{const l=$('l'+k),y1=50+m[k]*(-40-50),y2=50+m[k]*(150-50);
-  l.setAttribute('x1',X(-40));l.setAttribute('x2',X(150));l.setAttribute('y1',Yc(y1));l.setAttribute('y2',Yc(y2));
+  [l,$('h'+k)].forEach(q=>{q.setAttribute('x1',X(-40));q.setAttribute('x2',X(150));q.setAttribute('y1',Yc(y1));q.setAttribute('y2',Yc(y2))});
   $('g'+k).style.transform=`translateX(${o.s[S.st][k]*K}px)`;
-  gh+=`<line class="cv gh" stroke="var(--${c})" x1="${X(-40)}" x2="${X(150)}" y1="${Yc(y1)}" y2="${Yc(y2)}"/>`;
-  const sx=o.s[S.st][k],yy=50+m[k]*(x-50);tx+=`<text class="lbl" fill="var(--${c})" x="${X(x+sx)+6}" y="${Yc(yy)+(k==='BP'?16:-8)}" style="transition:none">${k}</text>`});
+  gh+=`<line class="cv gh" stroke="var(--${c})" x1="${X(-40)}" x2="${X(150)}" y1="${Yc(y1)}" y2="${Yc(y2)}"/><line class="hit" data-tip="g${k}" x1="${X(-40)}" x2="${X(150)}" y1="${Yc(y1)}" y2="${Yc(y2)}"/>`;
+  const sx=o.s[S.st][k],cl=(v,a,b)=>Math.min(b,Math.max(a,v));let vx=cl(x,8,92),vi=50+m[k]*(vx-50-sx);
+  if(m[k]){vx=cl(50+sx+(cl(vi,8,92)-50)/m[k],8,92);vi=50+m[k]*(vx-50-sx)}
+  $('t'+k).style.transform=`translate(${X(vx)+8}px,${Yc(vi)+(k==='BP'?22:-10)}px)`});
  $('ghosts').innerHTML=gh;
  const eq=(s)=>inter(m.IS,s.IS,m.LM,s.LM);
  pts.push([eq(o.s[0]),'1']);if(S.st>=1)pts.push([eq(o.s[1]),'2']);if(S.st>=2)pts.push([eq(o.s[2]),'3']);
- $('pts').innerHTML=pts.map(([P,n])=>`<circle class="pt" cx="${X(P.Y)}" cy="${Yc(P.i)}" r="6"/><text class="pn" x="${X(P.Y)+9}" y="${Yc(P.i)+20}">${n}</text>`).join('');
- $('tx').innerHTML=tx;
+ CUR=o;$('pts').innerHTML=pts.map(([P,n])=>`<circle class="pt" cx="${X(P.Y)}" cy="${Yc(P.i)}" r="6"/><text class="pn" x="${X(P.Y)+9}" y="${Yc(P.i)+20}">${n}</text><circle class="hr" data-tip="p${n}" cx="${X(P.Y)}" cy="${Yc(P.i)}" r="16"/>`).join('');
+ legend(o);
  $('steps').innerHTML=steps(o).map(t=>`<li>${t}</li>`).join('');
  const A=eq(o.s[0]),B=eq(o.s[2]),d=(a,b)=>Math.abs(b-a)<1?['igual',''] : b>a?['aumenta','up']:['diminui','dn'];
  const y=d(A.Y,B.Y),i=d(A.i,B.i),sg=o.sg,e=sg>0;let cam,res;
@@ -180,6 +198,28 @@ function render(){
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S[b.parentNode.dataset.k]=b.dataset.v;S.st=0;render()});
 document.querySelectorAll('.stepper button').forEach(b=>b.onclick=()=>{S.st=+b.dataset.s;render()});
 $('pol').onchange=e=>{S.pol=e.target.value;S.st=0;render()};
+let CUR;
+const NM={IS:'Curva IS · mercado de bens',LM:'Curva LM · mercado monetário',BP:'Curva BP · setor externo'},CC={IS:'is',LM:'lm',BP:'bp'},INF={IS:'mercado de bens',LM:'mercado monetário',BP:'setor externo'};
+const TX={IS:'Pares (Y, i) em que oferta e demanda de bens se igualam. Inclinação negativa: juros menores estimulam o investimento. Desloca-se com a política fiscal e com o câmbio real.',LM:'Pares (Y, i) em que oferta e demanda de moeda se igualam. Inclinação positiva: mais renda exige juros maiores. Desloca-se com a oferta de moeda; no câmbio fixo, o Banco Central a move ao comprar ou vender reservas.',BP:'Pares (Y, i) com balanço de pagamentos zerado. Acima: superávit. Abaixo: déficit. Inclinação m/j; horizontal em i* com mobilidade perfeita. Desloca-se com o câmbio real.'};
+const dw=d=>Math.abs(d)<1?'igual':d>0?'maior':'menor';
+function mvTxt(k){const d=CUR.s[S.st][k];return Math.abs(d)<1?'Nesta etapa, ela não se deslocou em relação à posição original.':'Nesta etapa, ela se deslocou para a '+(d>0?'direita':'esquerda')+'.'}
+function legend(o){$('legend').innerHTML=['IS','LM','BP'].map(k=>{const d=o.s[S.st][k],t=Math.abs(d)<1?'não se moveu':d>0?'foi para a direita':'foi para a esquerda';return `<span class="lg" data-k="${k}"><i style="background:var(--${CC[k]})"></i><b>${k}</b> ${INF[k]}, ${t}</span>`}).join('')+'<span class="hint" style="margin:0;align-self:center">Tracejada: posição original. Passe o mouse sobre qualquer elemento do gráfico.</span>'}
+function ptTip(n){const o=CUR,st=n-1,s=o.s[st],P=inter(o.m.IS,s.IS,o.m.LM,s.LM),bp=50+o.m.BP*(P.Y-50-s.BP),A=inter(o.m.IS,0,o.m.LM,0);const pos=Math.abs(P.i-bp)<1?'sobre a BP: balanço de pagamentos em equilíbrio':P.i>bp?'acima da BP: superávit':'abaixo da BP: déficit';const tt=['Equilíbrio inicial: IS, LM e BP se cruzam.','Efeito imediato da política (cruzamento de IS e LM).','Equilíbrio final, depois do ajuste de câmbio ou de reservas.'][st];return ['Ponto '+n,tt+' Está '+pos+'.'+(n>1?' Em relação ao ponto 1, a renda é '+dw(P.Y-A.Y)+' e os juros são '+dw(P.i-A.i)+'.':'')]}
+function bgTip(e){const sv=$('svg'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(sv.getScreenCTM().inverse()),Y=(q.x-50)/K,i=(380-q.y)/3.6,o=CUR,s=o.s[S.st],f=k=>50+o.m[k]*(Y-50-s[k]);return ['Esta região do gráfico','BP: '+(i>f('BP')?'superávit (acima da BP).':'déficit (abaixo da BP).')+' IS: '+(i>f('IS')?'excesso de oferta de bens.':'excesso de demanda por bens.')+' LM: '+(i>f('LM')?'excesso de oferta de moeda.':'excesso de demanda por moeda.')]}
+function focus(k){['IS','LM','BP'].forEach(n=>{$('g'+n).classList.toggle('on',k===n);$('g'+n).classList.toggle('dim',!!k&&k!==n);$('t'+n).classList.toggle('dim',!!k&&k!==n)});document.querySelectorAll('.lg').forEach(l=>l.classList.toggle('on',l.dataset.k===k))}
+function hide(){$('tip').hidden=true;focus(null)}
+function tip(e,t,d){const T=$('tip');T.hidden=false;T.innerHTML=`<b>${t}</b><br>${d}`;const r=$('cc').getBoundingClientRect(),w=T.offsetWidth,h=T.offsetHeight;let x=e.clientX-r.left+14,y=e.clientY-r.top+14;if(x+w>r.width-8)x=Math.max(8,e.clientX-r.left-w-14);if(y+h>r.height-8)y=Math.max(8,e.clientY-r.top-h-14);T.style.left=x+'px';T.style.top=y+'px'}
+function hover(e){const el=e.target.closest&&e.target.closest('[data-tip]');if(!el||!CUR)return hide();const k=el.dataset.tip;let t,d,c=null;
+ if(/^g?(IS|LM|BP)$/.test(k)){const n=k.replace('g','');c=n;if(k[0]==='g'){t=NM[n]+' (original)';d='Posição inicial, antes da política. Compare com a curva sólida para ver o deslocamento.'}else{t=NM[n];d=TX[n]+' '+mvTxt(n)}}
+ else if(k[0]==='p')[t,d]=ptTip(+k[1]);
+ else if(k==='axX'){t='Eixo horizontal: renda (Y)';d='Produto da economia. Mais renda eleva as importações e piora a conta corrente.'}
+ else if(k==='axY'){t='Eixo vertical: taxa de juros (i)';d='Juros internos. Juros acima do externo atraem capital; abaixo, afastam.'}
+ else [t,d]=bgTip(e);
+ focus(c);tip(e,t,d)}
+const sv=$('svg');['pointermove','pointerdown'].forEach(n=>sv.addEventListener(n,hover));sv.addEventListener('pointerleave',hide);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cc'))hide()});
+$('legend').addEventListener('pointerover',e=>{const l=e.target.closest('.lg');if(l)focus(l.dataset.k)});$('legend').addEventListener('pointerleave',()=>focus(null));
+document.querySelectorAll('.seg button,.stepper button').forEach(b=>b.addEventListener('click',()=>{if(innerWidth<860)$('cc').scrollIntoView({block:'nearest',behavior:'smooth'})}));
 render();
 </script>
 </body></html>
